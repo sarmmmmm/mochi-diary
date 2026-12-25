@@ -164,12 +164,15 @@ td button{display:grid;place-items:center;width:100%;height:42px}td em{font:600 
 .tbar{flex:none;display:flex;justify-content:space-between;align-items:center;padding:4px 16px 10px}
 .chip[aria-pressed=true]{background:var(--yellow)}
 .vs{display:flex;padding:2px;border:2px solid var(--ink);border-radius:24px;background:#fff}.vs button{width:48px;height:44px;display:grid;place-items:center;border-radius:22px}.vs [aria-pressed=true]{background:var(--yellow)}
-.tscroll{padding:0 12px 88px}
+.tscroll{padding:4px 12px 88px}
 .quads{display:grid;grid-template-columns:1fr 1fr;grid-auto-rows:minmax(220px,auto);gap:10px;min-height:100%}
 .quad{display:flex;flex-direction:column;gap:6px;padding:0 0 8px;background:var(--paper);border-radius:16px;box-shadow:0 3px 0 #5DA37755;overflow:hidden}
 .qh{display:flex;align-items:center;justify-content:space-between;gap:4px;min-height:68px;padding:4px 4px 4px 12px}.qh h2{font-size:15px;line-height:1.3}.qh small,.qpick small{display:block;color:var(--ink);font:500 13px/1.4 var(--hand)}.qh button{flex:none;width:44px;height:44px;display:grid;place-items:center}
 .todo{display:flex;align-items:center;margin:0 6px;border-radius:12px}.ck{flex:none;width:42px;min-height:48px;display:grid;place-items:center}
 .todo .tx{flex:1;min-height:48px;padding:6px 8px 6px 0;text-align:left;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.todo .tx>*{display:block}.todo .late{color:var(--red);font-weight:600}
+.todo{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.quad{transition:box-shadow .15s}.quad.over{box-shadow:0 0 0 3px var(--ink)}
+.todo.lift{opacity:.35}.ghost{position:fixed;z-index:20;left:0;top:0;margin:0!important;pointer-events:none;box-shadow:0 8px 18px #4A2F3A55}
 .todo.ok .tx span{text-decoration:line-through;opacity:.65}
 .tg{width:100%;max-width:720px;margin:0 auto 12px;padding:8px 6px 10px}.tg h2{padding:0 8px 4px;font-size:16px}.tg .todo{margin-bottom:6px}
 .dn2{display:flex;align-items:center;gap:8px;padding:4px 8px}.dn2 svg{flex:none}.dn2 span{overflow-wrap:anywhere}
@@ -196,7 +199,7 @@ td button{display:grid;place-items:center;width:100%;height:42px}td em{font:600 
 main{border-radius:18px;overflow:hidden;box-shadow:0 5px 0 #4A2F3A40}
 .tabs{flex-direction:column;align-items:flex-start;justify-content:flex-start;gap:8px;width:80px;height:auto;padding:40px 0 0;background:none;font-size:14px}
 .tabs a{flex:none;width:70px;height:88px;padding:0;border-radius:0 14px 14px 0}.tabs a[aria-current]{width:80px;height:88px;background:var(--paper)}
-.quads{gap:14px}.qh h2{font-size:19px}.th{padding:16px 20px 4px 26px}.th h1{font-size:30px}.tbar{padding:4px 22px 12px}.tscroll{padding:0 20px 20px}.todo{margin:0 10px}.fab{right:28px;bottom:24px}
+.quads{gap:14px}.qh h2{font-size:19px}.th{padding:16px 20px 4px 26px}.th h1{font-size:30px}.tbar{padding:4px 22px 12px}.tscroll{padding:4px 20px 20px}.todo{margin:0 10px}.fab{right:28px;bottom:24px}
 .two{flex:1;min-height:0;display:grid;grid-template-columns:1fr 1fr}
 .two .scene{height:auto}.two .body{height:min(62%,520px);bottom:6%}.two .top{padding:20px 20px 0 30px}.two .top h1{font-size:32px}.two .badge{left:30px;top:104px;width:112px;height:112px;font-size:15px}.two .badge b{font-size:40px}.two .say{right:30px;top:108px;width:150px;font-size:17px;padding:12px}
 .page{display:flex;flex-direction:column;min-height:0;padding:22px 28px;background:var(--paper) radial-gradient(#E9D9C6 1.1px,transparent 1.3px) 0 0/20px 20px;border-left:3px dashed #EE8FA8}.page h2{font-size:23px}

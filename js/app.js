@@ -18,14 +18,14 @@ let T = C.todayStr();
 const U = { home: 'day', poke: false, set: 'goals', view: 'month', ym: [+T.slice(0, 4), +T.slice(5, 7) - 1], form: null, open: null, note: '', ddate: T, letter: false, toast: '', extra: null, todo: 'grid' };
 
 // ---------- หน้าวันนี้: งานแบ่งตามความสำคัญและความเร่งด่วน ----------
-const QUAD = [['สำคัญและ\u200bเร่ง\u2060ด่วน', 'ทำทันที', '#F493AD', '#FDE9EE'], ['สำคัญ', 'วางแผนการทำ', '#9CC8EF', '#E8F2FB'], ['เร่งด่วน', 'แบ่งงานให้คนช่วย', '#FFD768', '#FFF4D2'], ['สักวันหนึ่ง', 'ลดการทำ', '#CDB4EC', '#F1E9FA']];
+const QUAD = [['สำคัญและด่วน', 'ทำทันที', '#F493AD', '#FDE9EE'], ['สำคัญ', 'วางแผนการทำ', '#9CC8EF', '#E8F2FB'], ['ด่วน', 'แบ่งงานให้คนช่วย', '#FFD768', '#FFF4D2'], ['สักวันหนึ่ง', 'ลดการทำ', '#CDB4EC', '#F1E9FA']];
 function whenText(t) {
   const n = t.date ? C.diff(t.date, T) : null, d = n === null ? '' : n === 0 ? 'วันนี้' : n === 1 ? 'พรุ่งนี้' : n === -1 ? 'เมื่อวาน' : `${+t.date.slice(8)} ${MS[+t.date.slice(5, 7) - 1]}${t.date.slice(0, 4) === T.slice(0, 4) ? '' : ' ' + t.date.slice(0, 4)}`;
   return [d, t.time && t.time + ' น.'].filter(Boolean).join(' ');
 }
 const todoRow = t => {
   const w = whenText(t), late = !t.doneOn && t.date && t.date < T;
-  return `<div class="todo${t.doneOn ? ' ok' : ''}" style="background:${QUAD[t.q][3]}"><button class="ck" ${act('tododone', t.id)} aria-pressed="${!!t.doneOn}" aria-label="ทำเสร็จ ${e(t.text)}">${tick(QUAD[t.q][2], !!t.doneOn, '#4A2F3A', 28)}</button><button class="tx" ${act('edittodo', t.id)}><span>${e(t.text)}</span>${w ? `<small class="${late ? 'late' : ''}">${late ? 'เลยกำหนด ' : ''}${w}</small>` : ''}</button></div>`;
+  return `<div class="todo${t.doneOn ? ' ok' : ''}" data-id="${e(t.id)}" style="background:${QUAD[t.q][3]}"><button class="ck" ${act('tododone', t.id)} aria-pressed="${!!t.doneOn}" aria-label="ทำเสร็จ ${e(t.text)}">${tick(QUAD[t.q][2], !!t.doneOn, '#4A2F3A', 28)}</button><button class="tx" ${act('edittodo', t.id)}><span>${e(t.text)}</span>${w ? `<small class="${late ? 'late' : ''}">${late ? 'เลยกำหนด ' : ''}${w}</small>` : ''}</button></div>`;
 };
 function home() {
   if (U.form?.type === 'todo') return todoForm();
@@ -40,7 +40,7 @@ function home() {
   } else if (v === 'list') {
     const o = all.filter(t => !t.doneOn);
     body = group('เลยกำหนด', o.filter(t => t.date && t.date < T)) + group('วันนี้', o.filter(t => t.date === T)) + group('พรุ่งนี้', o.filter(t => t.date === C.addDays(T, 1))) + group('ต่อจากนี้', o.filter(t => t.date > C.addDays(T, 1))) + group('ไม่กำหนดวัน', o.filter(t => !t.date)) + group('เสร็จแล้ววันนี้', all.filter(t => t.doneOn)) || '<p class="empty">ยังไม่มีงาน กดปุ่มบวกเพื่อจดงานแรก</p>';
-  } else body = `<div class="quads">${QUAD.map((q, i) => { const l = all.filter(t => t.q === i); return `<section class="quad"><div class="qh" style="background:${q[2]}"><h2>${q[0]}<small>${q[1]}</small></h2><button ${act('newtodo', i)} aria-label="เพิ่มงานใน${q[0]}">${icon.plus}</button></div>${l.map(todoRow).join('')}</section>`; }).join('')}</div>`;
+  } else body = `<div class="quads">${QUAD.map((q, i) => { const l = all.filter(t => t.q === i); return `<section class="quad" data-q="${i}"><div class="qh" style="background:${q[2]}"><h2>${q[0]}<small>${q[1]}</small></h2><button ${act('newtodo', i)} aria-label="เพิ่มงานใน${q[0]}">${icon.plus}</button></div>${l.map(todoRow).join('')}</section>`; }).join('')}</div>`;
   return `<div class="plain mint full">${head}<div class="scroll tscroll" data-keep="todo-${v}">${body}</div><button class="fab" ${act('newtodo', 0)} aria-label="เพิ่มงาน">${icon.plus}</button></div>`;
 }
 function todoForm() {
@@ -190,7 +190,7 @@ function remind() {
   const on = !!S.link.url;
   const rows = C.live(S.state, 'goals').map(g => { const r = g.remind, o = U.open === g.id, n = r.days.filter(Boolean).length;
     return `<div class="rem"><div class="task"><button class="main" ${act('openrem', g.id)} aria-expanded="${o}"><i class="dot" style="background:${col(g.color)}"></i><span class="grow"><b>${e(g.name)}</b><small>${!r.on ? 'ปิดอยู่' : (n === 7 ? 'ทุกวัน' : n ? DAY.filter((_, i) => r.days[i]).join(' ') : 'ยังไม่เลือกวัน') + (r.until ? ` ถึง ${th(r.until)}` : ' ไม่มีวันจบ')}</small></span><b class="time">${e(r.time)}</b></button><button class="sw" role="switch" aria-checked="${!!r.on}" aria-label="เตือน ${e(g.name)}" ${act('remon', g.id)}><i></i></button></div>${o ? `<div class="remf">${dayPick(r.days, 'remday', g.color, g.id)}<div class="two2"><label>เวลา<input type="time" id="r-time" data-r="time" data-g="${e(g.id)}" value="${e(r.time)}"></label><label>เตือนไปจนถึง<input type="date" id="r-until" data-r="until" data-g="${e(g.id)}" value="${e(r.until)}"></label></div></div>` : ''}</div>`; }).join('');
-  return `<div class="plain pink"><header class="sub"><a class="ib" href="#home" aria-label="กลับหน้าแรก">${icon.back}</a><h1>ให้โมจิเตือนตอนไหน</h1></header><div class="scroll rems" data-keep="rem"><a class="mailst" href="#settings">${on ? '<b>อีเมล</b> เชื่อมแล้ว แตะเพื่อดูการตั้งค่า' : '<b>อีเมล</b> ยังไม่ได้เชื่อม แตะเพื่อเปิดใช้'}</a><div class="sheet">${rows || '<p class="empty">เพิ่มเป้าหมายก่อน แล้วค่อยตั้งเวลา</p>'}<p class="hint">งานในหน้าวันนี้ที่ใส่ทั้งวันและเวลา จะเตือนให้เอง ข้อที่เช็กแล้วไม่เตือนซ้ำ ถ้าโมจิพักอยู่ จะส่งวันละ 1 ฉบับตอน 09:00 ชวนกลับมาปลุก</p></div></div></div>`;
+  return `<div class="plain pink"><header class="sub"><a class="ib" href="#mochi" aria-label="กลับหน้าแรก">${icon.back}</a><h1>ให้โมจิเตือนตอนไหน</h1></header><div class="scroll rems" data-keep="rem"><a class="mailst" href="#settings">${on ? '<b>อีเมล</b> เชื่อมแล้ว แตะเพื่อดูการตั้งค่า' : '<b>อีเมล</b> ยังไม่ได้เชื่อม แตะเพื่อเปิดใช้'}</a><div class="sheet">${rows || '<p class="empty">เพิ่มเป้าหมายก่อน แล้วค่อยตั้งเวลา</p>'}<p class="hint">งานในหน้าวันนี้ที่ใส่ทั้งวันและเวลา จะเตือนให้เอง ข้อที่เช็กแล้วไม่เตือนซ้ำ ถ้าโมจิพักอยู่ จะส่งวันละ 1 ฉบับตอน 09:00 ชวนกลับมาปลุก</p></div></div></div>`;
 }
 function settings() {
   const s = S.sync, on = !!S.link.url;
@@ -200,13 +200,14 @@ function settings() {
 const repo = () => { const m = location.hostname.match(/^([\w-]+)\.github\.io$/); return m ? `${m[1]}/${location.pathname.split('/')[1]}#readme` : ''; };
 
 // ---------- วาดหน้าจอ ----------
-const PAGES = { home, mochi: garden, goals, works, diary, habits, remind, settings }, TABS = [['home', 'วันนี้'], ['mochi', 'โมจิ'], ['goals', 'เป้าหมาย'], ['works', 'ผลงาน'], ['diary', 'ไดอารี']];
-const page = () => { const p = location.hash.slice(1); return Object.hasOwn(PAGES, p) ? p : 'home'; };
-let shown = '';
+const PAGES = { home, mochi: garden, goals, works, diary, habits, remind, settings }, TABS = [['mochi', 'โมจิ'], ['home', 'วันนี้'], ['goals', 'เป้าหมาย'], ['works', 'ผลงาน'], ['diary', 'ไดอารี']];
+const page = () => { const p = location.hash.slice(1); return Object.hasOwn(PAGES, p) ? p : 'mochi'; };
+let shown = '', drag = null;
 function draw() {
+  if (drag?.ghost) { drag.stale = true; return; }
   const p = page(), keep = {}, f = document.activeElement, fk = f && f !== document.body && app.contains(f) ? (f.id ? '#' + f.id : f.dataset.a ? `[data-a="${f.dataset.a}"]${f.dataset.v === undefined ? '' : `[data-v="${CSS.escape(f.dataset.v)}"]`}` : '') : '', sel = f?.id && 'selectionStart' in f ? [f.selectionStart, f.selectionEnd] : null;
   app.querySelectorAll('[data-keep]').forEach(x => { keep[x.dataset.keep] = [x.scrollTop, x.scrollLeft]; });
-  const tab = p === 'habits' ? 'diary' : p === 'remind' || p === 'settings' ? 'home' : p;
+  const tab = p === 'habits' ? 'diary' : p === 'remind' || p === 'settings' ? 'mochi' : p;
   app.className = 'p-' + tab;
   app.innerHTML = `<main>${PAGES[p]()}</main><nav class="tabs" aria-label="เมนูหลัก">${TABS.map(t => `<a href="#${t[0]}" class="t-${t[0]}" ${tab === t[0] ? 'aria-current="page"' : ''}>${t[1]}</a>`).join('')}</nav>${U.toast ? `<div class="toast" role="status">${e(U.toast)}</div>` : ''}`;
   app.querySelectorAll('[data-keep]').forEach(x => {
@@ -300,6 +301,57 @@ const A = {
   async export() { const b = new Blob([await S.exportAll()], { type: 'application/json' }), a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `mochi-backup-${T}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1e4); }
 };
 
+// ---------- กดค้างแล้วลากงานข้ามช่อง (นิ้วหรือเมาส์) ----------
+const HOLD = 350;
+function dropDrag(save) {
+  const d = drag; if (!d) return;
+  clearTimeout(d.timer); cancelAnimationFrame(d.raf); drag = null;
+  if (!d.ghost) return;
+  d.ghost.remove(); d.el.classList.remove('lift');
+  d.over?.classList.remove('over');
+  // กันไม่ให้การปล่อยนิ้วกลายเป็นการแตะเปิดงาน
+  const stop = ev => { ev.stopPropagation(); ev.preventDefault(); };
+  addEventListener('click', stop, true); setTimeout(() => removeEventListener('click', stop, true), 60);
+  const t = S.state.todos[d.id], q = d.over ? +d.over.dataset.q : -1;
+  if (save && t && q >= 0 && q !== t.q) { S.save('todos', d.id, { ...strip(t), q }); toast(`ย้ายไปช่อง${QUAD[q][0]}แล้ว`); } else draw();
+}
+function lift() {
+  const d = drag, r = d.el.getBoundingClientRect();
+  d.ghost = d.el.cloneNode(true); d.ghost.className += ' ghost'; d.ghost.style.width = r.width + 'px'; d.ghost.setAttribute('aria-hidden', 'true');
+  d.dx = d.x - r.left; d.dy = d.y - r.top; document.body.append(d.ghost); d.el.classList.add('lift');
+  getSelection()?.removeAllRanges(); navigator.vibrate?.(15);
+  const tick = () => { // ลากใกล้ขอบบนหรือล่าง ให้หน้าเลื่อนตาม
+    const box = app.querySelector('.tscroll'); if (!drag || !box) return;
+    const b = box.getBoundingClientRect(), v = d.y < b.top + 50 ? -7 : d.y > b.bottom - 50 ? 7 : 0;
+    if (v) { box.scrollTop += v; follow(); }
+    d.raf = requestAnimationFrame(tick);
+  };
+  follow(); tick();
+}
+function follow() {
+  const d = drag; d.ghost.style.transform = `translate(${d.x - d.dx}px, ${d.y - d.dy}px) rotate(2deg)`;
+  const over = document.elementFromPoint(d.x, d.y)?.closest('.quad') || null;
+  if (over !== d.over) { d.over?.classList.remove('over'); over?.classList.add('over'); d.over = over; }
+}
+app.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest('.quad .todo'); if (drag) { dropDrag(false); return; }
+  if (!el || !ev.isPrimary || ev.button) return;
+  drag = { el, id: el.dataset.id, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, sx: ev.clientX, sy: ev.clientY, over: null };
+  drag.timer = setTimeout(lift, HOLD);
+});
+addEventListener('pointermove', ev => {
+  if (!drag || ev.pointerId !== drag.pid) return;
+  drag.x = ev.clientX; drag.y = ev.clientY;
+  if (drag.ghost) return follow();
+  if (Math.hypot(drag.x - drag.sx, drag.y - drag.sy) > 9) { if (ev.pointerType === 'mouse') { clearTimeout(drag.timer); lift(); } else dropDrag(false); }
+});
+addEventListener('pointerup', ev => { if (drag && ev.pointerId === drag.pid) dropDrag(true); });
+addEventListener('pointercancel', () => dropDrag(false));
+addEventListener('keydown', ev => { if (ev.key === 'Escape') dropDrag(false); });
+addEventListener('touchmove', ev => { if (drag?.ghost && ev.cancelable) ev.preventDefault(); }, { passive: false });
+app.addEventListener('contextmenu', ev => { if (ev.target.closest('.todo')) ev.preventDefault(); });
+app.addEventListener('dragstart', ev => ev.preventDefault());
+
 app.addEventListener('click', async ev => {
   const b = ev.target.closest('[data-a]'); if (!b || b.disabled) return;
   await A[b.dataset.a]?.(b.dataset.v); draw();
@@ -317,7 +369,7 @@ app.addEventListener('change', async ev => {
   if (t.id === 'f-photo' && t.files[0]) { try { U.form.preview = await S.shrink(t.files[0]); U.form.err = ''; } catch { U.form.err = 'เปิดรูปนี้ไม่ได้ ลองรูปอื่นนะ'; } draw(); }
   if (t.id === 'f-import' && t.files[0]) { try { await S.importAll(await t.files[0].text()); toast('ดึงข้อมูลกลับมาแล้ว'); } catch (x) { toast(x instanceof SyntaxError ? 'อ่านไฟล์นี้ไม่ได้' : x.message); } }
 });
-addEventListener('hashchange', () => { if (U.jump) U.jump = false; else closeForm(); U.poke = false; U.note = ''; draw(); });
+addEventListener('hashchange', () => { dropDrag(false); if (U.jump) U.jump = false; else closeForm(); U.poke = false; U.note = ''; draw(); });
 wide.addEventListener('change', draw);
 function wakeUp() { const n = C.todayStr(); if (n !== T) { if (U.ddate === T) U.ddate = n; T = n; U.ym = toYm(T); draw(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { wakeUp(); S.later(200); } });
