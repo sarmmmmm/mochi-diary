@@ -19,8 +19,6 @@ ${blanket ? `<path d="M93 330C130 320 260 320 297 330C296 354 262 363 195 363C12
 
 export const cloth = `<svg class="cloth" aria-hidden="true" viewBox="0 0 390 100" preserveAspectRatio="none"><path d="M0 34Q195 0 390 34V100H0Z" fill="#fff"/></svg>`;
 
-export const coachMochi = `<svg aria-hidden="true" width="128" height="98" viewBox="0 0 128 98"><path d="M64 36C62 28 66 22 64 16" fill="none" stroke="#5DA377" stroke-width="5" stroke-linecap="round"/><path d="M64 24C52 26 44 18 44 8 56 8 64 14 64 24Z" fill="#7CC596" stroke="${INK}" stroke-width="2"/><path d="M64 22C76 24 84 16 84 6 72 6 64 12 64 22Z" fill="#94D5AA" stroke="${INK}" stroke-width="2"/><path d="M64 34C94 34 116 58 116 82 116 94 112 98 100 98H28C16 98 12 94 12 82 12 58 34 34 64 34Z" fill="#fff" stroke="${INK}" stroke-width="2.5"/><path d="M22 57C44 44 84 44 106 57L110 66C84 53 44 53 18 66Z" fill="#F493AD" stroke="${INK}" stroke-width="2"/><circle cx="47" cy="75" r="4.500" fill="${INK}"/><circle cx="81" cy="75" r="4.500" fill="${INK}"/><path d="M58 80q3 5 6 0 3 5 6 0" fill="none" stroke="${INK}" stroke-width="2.500" stroke-linecap="round"/><ellipse cx="34" cy="84" rx="7" ry="4.500" fill="#F9A9BD"/><ellipse cx="94" cy="84" rx="7" ry="4.500" fill="#F9A9BD"/></svg>`;
-
 export const MOODS = [
   ['ดีมาก', '#FFD15C', 'M17 29q3-5 6 0M35 29q3-5 6 0', 'M22 35q7 8 14 0'], ['ภูมิใจ', '#F7A9BD', 'M20 28v1M38 28v1', 'M23 36q6 5 12 0'],
   ['เฉย ๆ', '#FFFFFF', 'M20 28v1M38 28v1', 'M24 38h10'], ['เหนื่อย', '#A9CFF1', 'M17 29h6M35 29h6', 'M25 39q4-3 8 0'], ['ท้อ', '#BDB4E8', 'M17 27q3 4 6 0M35 27q3 4 6 0', 'M23 40q6-6 12 0']];
@@ -32,6 +30,8 @@ const ic = (d, f = 'none') => `<svg aria-hidden="true" width="24" height="24" vi
 export const icon = {
   bell: ic('<path d="M5 17h14c-1.500-2-2-3.500-2-7a5 5 0 0 0-10 0c0 3.500-.5 5-2 7z"/><path d="M10 20.500h4"/>', '#FFE59A'),
   pen: ic('<path d="M4 20l1.200-5L16 4.200 19.800 8 9 18.800z"/><path d="M13.500 6.700l3.800 3.800"/>', '#FFE08A'),
+  bin: ic('<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>'), plus: ic('<path d="M12 5v14M5 12h14"/>'),
+  grid: ic('<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>'), list: ic('<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/>'),
   back: ic('<path d="M15 5l-7 7 7 7"/>'), next: ic('<path d="M9 5l7 7-7 7"/>')
 };
 export const envelope = `<svg aria-hidden="true" width="66" height="48" viewBox="0 0 66 48"><rect x="2" y="3" width="62" height="42" rx="4" fill="#FFFAF0" stroke="${INK}" stroke-width="2.500"/><path d="M3 6l30 21L63 6" fill="none" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/><path d="M33 36c-8-5-10-9-8-12.500 2-3 6-2.500 8 .8 2-3.300 6-3.800 8-.8 2 3.500 0 7.500-8 12.500z" fill="#D63C68"/></svg>`;

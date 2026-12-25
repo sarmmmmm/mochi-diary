@@ -75,7 +75,7 @@ function sendDue() {
   var sent = JSON.parse(P.getProperty('SENT') || '{}'), date = Utilities.formatDate(now, tz, 'yyyy-MM-dd'), hm = Utilities.formatDate(now, tz, 'HH:mm');
   if (sent.date !== date) sent = { date: date, ids: {} };
   dueMails_(s.data, date, hm, sent.ids).forEach(function (m) {
-    mail_(m.subject, m.text, m.button, s.site);
+    mail_(m.subject, m.text, m.button, s.site && s.site + '#' + m.page);
     sent.ids[m.id] = 1;
     P.setProperty('SENT', JSON.stringify(sent));
   });
@@ -86,7 +86,12 @@ function dueMails_(d, date, hm, sent) {
   var min = function (t) { return +t.slice(0, 2) * 60 + +t.slice(3, 5); }, now = min(hm), list = [];
   var hit = function (t) { return /^\d\d:\d\d$/.test(t) && now >= min(t) && now - min(t) < 120; };
   var resting = Object.keys(d.rest || {}).some(function (k) { var r = d.rest[k]; return !r.del && r.from <= date && (!r.to || r.to >= date); });
-  if (resting) return hit('09:00') && !sent.rest ? [{ id: 'rest', subject: 'โมจิยังนอนอยู่', text: 'พักพอแล้วเมื่อไร มาปลุกโมจิได้เลย วันต่อเนื่องยังอยู่ครบ', button: 'ไปปลุกโมจิ' }] : [];
+  Object.keys(d.todos || {}).forEach(function (id) {
+    var t = d.todos[id];
+    if (t.del || t.doneOn || t.date !== date || sent[id] || !hit(t.time || '')) return;
+    list.push({ id: id, page: 'home', subject: 'ถึงเวลา ' + t.text, text: 'งานที่จดไว้ตอน ' + t.time + ' น. ทำเสร็จแล้วมาติ๊กกัน', button: 'เปิดงานวันนี้' });
+  });
+  if (resting) return hit('09:00') && !sent.rest ? list.concat([{ id: 'rest', page: 'mochi', subject: 'โมจิยังนอนอยู่', text: 'พักพอแล้วเมื่อไร มาปลุกโมจิได้เลย วันต่อเนื่องยังอยู่ครบ', button: 'ไปปลุกโมจิ' }]) : list;
   var dow = (new Date(date + 'T00:00:00Z').getUTCDay() + 6) % 7;
   Object.keys(d.goals || {}).forEach(function (id) {
     var g = d.goals[id], r = g.remind;
@@ -96,7 +101,7 @@ function dueMails_(d, date, hm, sent) {
     var log = (d.log || {})[date + '|' + id];
     if (log && log.v === 1) return;
     var left = g.end ? Math.round((Date.parse(g.end) - Date.parse(date)) / 864e5) : null;
-    list.push({ id: id, subject: 'ถึงเวลา ' + (g.how || g.name), text: g.name + (left === null ? '' : left ? ' เหลืออีก ' + left + ' วัน' : ' วันนี้วันสุดท้าย') + ' ทำเสร็จแล้วมาเติมกลีบให้โมจิกัน', button: 'ทำแล้ว เปิดไปเช็กเลย' });
+    list.push({ id: id, page: 'mochi', subject: 'ถึงเวลา ' + (g.how || g.name), text: g.name + (left === null ? '' : left ? ' เหลืออีก ' + left + ' วัน' : ' วันนี้วันสุดท้าย') + ' ทำเสร็จแล้วมาเติมกลีบให้โมจิกัน', button: 'ทำแล้ว เปิดไปเช็กเลย' });
   });
   return list;
 }

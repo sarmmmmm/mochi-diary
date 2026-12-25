@@ -38,6 +38,14 @@ test('รวมข้อมูลสองเครื่อง อันแก�
 });
 test('ข้อมูลเสียถูกตัดทิ้ง', () => { const s = setup(); s.goals.bad = { t: 1, start: 'x' }; s.log.bad = null; const c = C.clean(JSON.parse(JSON.stringify(s))); assert.deepEqual(Object.keys(c.goals), ['g1']); assert.deepEqual(c.log, {}); assert.deepEqual(C.clean('x'), C.empty()); });
 
+test('งานวันนี้: เสร็จแล้วบันทึกในวันที่ทำเสร็จ', () => {
+  const s = C.empty(), add = (id, r) => C.put(s, 'todos', id, { text: id, q: 0, date: '', time: '', doneOn: '', order: 1, ...r }, 1);
+  add('t1', {}); add('t2', { date: T, time: '10:00' }); add('t3', { date: T, time: '09:00' }); add('t4', { doneOn: T }); add('t5', { doneOn: '2026-12-24' }); add('t6', { q: 1 }); add('t7', { del: 1 });
+  assert.deepEqual(C.openTodos(s, T, 0).map(t => t.id), ['t3', 't2', 't1', 't4']); assert.deepEqual(C.doneTodos(s).map(t => t.id), ['t4', 't5']); assert.deepEqual(C.doneTodos(s, '2026-12-24').map(t => t.id), ['t5']);
+  assert.equal(C.streak(s, null, T), 0);
+  s.todos.t1.q = 9; s.todos.t2.date = '<b>'; const c = C.clean(s); assert.equal(c.todos.t1.q, 3); assert.equal(c.todos.t2.date, '');
+});
+
 // ---------- สคริปต์ Google (จำลองบริการของ Google) ----------
 function gas() {
   const props = {}, files = {}, mails = [], logs = [];
@@ -65,4 +73,10 @@ test('สคริปต์: เตือนครั้งเดียว ไ�
   g.ctx.date = '2026-12-26'; C.put(s, 'log', '2026-12-26|g1', { v: 1 }); send(s); assert.equal(g.mails.length, 1);
   C.put(s, 'rest', 'r', { from: '2026-12-27', to: '' }); g.ctx.date = '2026-12-28'; g.ctx.hm = '09:10'; send(s); g.ctx.sendDue(); assert.equal(g.mails.length, 2); assert.match(g.mails[1].subject, /โมจิยังนอน/);
   g.ctx.hm = '20:05'; g.ctx.sendDue(); assert.equal(g.mails.length, 2);
+});
+test('สคริปต์: เตือนงานที่ใส่วันและเวลา แม้โมจิพัก และไม่เตือนงานที่เสร็จ', () => {
+  const g = gas(), s = C.empty(), add = (id, r) => C.put(s, 'todos', id, { text: id, q: 0, date: T, time: '20:00', doneOn: '', ...r });
+  add('t1', {}); add('t2', { doneOn: T }); add('t3', { time: '' }); add('t4', { date: '2026-12-26' }); C.put(s, 'rest', 'r', { from: T, to: '' });
+  g.post({ action: 'push', rev: 0, data: s, site: 'https://a.github.io/m/' }); g.ctx.sendDue(); g.ctx.sendDue();
+  assert.equal(g.mails.length, 1); assert.match(g.mails[0].subject, /t1/); assert.match(g.mails[0].htmlBody, /m\/#home"/);
 });

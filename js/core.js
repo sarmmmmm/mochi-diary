@@ -1,7 +1,7 @@
 // กติกาทั้งหมดของแอป ไม่ยุ่งกับหน้าจอหรือที่เก็บข้อมูล จึงทดสอบแยกได้ (npm test)
 // วันที่ทุกตัวเป็นข้อความ 'YYYY-MM-DD' ตามเวลาในเครื่องของผู้ใช้
 
-export const COLLS = ['goals', 'habits', 'log', 'makeup', 'rest', 'diary', 'works', 'contests', 'weights', 'meta'];
+export const COLLS = ['goals', 'habits', 'log', 'makeup', 'rest', 'diary', 'works', 'contests', 'weights', 'meta', 'todos'];
 export const EDIT_DAYS = 2;
 const pad = n => String(n).padStart(2, '0');
 
@@ -39,6 +39,11 @@ export function clean(raw) {
   for (const c of COLLS) for (const [k, r] of Object.entries(raw[c] && typeof raw[c] === 'object' ? raw[c] : {})) {
     if (!r || typeof r !== 'object' || !Number.isFinite(r.t) || k === '__proto__') continue;
     if (c === 'goals' && !(isDate(r.start) && Array.isArray(r.sched) && r.sched.length && r.sched.every(s => isDate(s.from) && Array.isArray(s.days) && s.days.length === 7))) continue;
+    if (c === 'todos') {
+      if (typeof r.text !== 'string') continue;
+      out[c][k] = { ...r, q: [0, 1, 2, 3].includes(r.q) ? r.q : 3, date: isDate(r.date) ? r.date : '', time: /^\d\d:\d\d$/.test(r.time) ? r.time : '', doneOn: isDate(r.doneOn) ? r.doneOn : '' };
+      continue;
+    }
     if (c === 'rest' && !isDate(r.from)) continue;
     out[c][k] = r;
   }
@@ -129,3 +134,9 @@ export function fullDay(state, set, cols, date, today) {
   const due = cols.filter(c => set === 'goals' ? planned(state, c, date, today) : date >= c.start && !c.del);
   return due.length > 0 && due.every(c => isDone(state, c.id, date));
 }
+
+// งานในหน้าวันนี้: ที่เสร็จแล้วยังเห็นอยู่จนจบวัน จากนั้นอยู่ในรายการทำแล้วตามวันที่เสร็จ
+const when = t => (t.date || '9999-99-99') + (t.time || '99:99');
+export const openTodos = (state, today, q) => live(state, 'todos').filter(t => (q == null || t.q === q) && (!t.doneOn || t.doneOn === today))
+  .sort((a, b) => !!a.doneOn - !!b.doneOn || (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0));
+export const doneTodos = (state, date) => live(state, 'todos').filter(t => t.doneOn && (!date || t.doneOn === date)).sort((a, b) => a.doneOn > b.doneOn ? -1 : a.doneOn < b.doneOn ? 1 : b.t - a.t);
