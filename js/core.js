@@ -149,14 +149,9 @@ export const openTodos = (state, today, q) => live(state, 'todos').filter(t => (
   .sort((a, b) => !!a.doneOn - !!b.doneOn || (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0));
 export const doneTodos = (state, date) => live(state, 'todos').filter(t => t.doneOn && (!date || t.doneOn === date)).sort((a, b) => a.doneOn > b.doneOn ? -1 : a.doneOn < b.doneOn ? 1 : b.t - a.t);
 
-// ปฏิทิน: แต่ละวันทำอะไรไปบ้าง (งานที่ติ๊กเสร็จ เป้าหมาย และนิสัย)
+// ปฏิทิน: งานที่จดในหน้าวันนี้ แยกตามวันที่ทำเสร็จ
 export function doneMap(state) {
-  const map = new Map(), day = d => { if (!map.has(d)) map.set(d, { todos: [], goals: [], habits: [] }); return map.get(d); };
-  for (const t of doneTodos(state).reverse()) day(t.doneOn).todos.push(t);
-  for (const [k, r] of Object.entries(state.log)) {
-    const [d, id] = k.split('|'), set = id?.[0] === 'g' ? 'goals' : 'habits', x = state[set][id];
-    if (r.v === 1 && x && isDate(d)) day(d)[set].push({ ...x, id });
-  }
-  for (const d of map.values()) for (const s of ['goals', 'habits']) d[s].sort((a, b) => (a.order || 0) - (b.order || 0));
+  const map = new Map();
+  for (const t of doneTodos(state).reverse()) map.has(t.doneOn) ? map.get(t.doneOn).push(t) : map.set(t.doneOn, [t]);
   return map;
 }

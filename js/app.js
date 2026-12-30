@@ -55,7 +55,7 @@ ${f.err ? `<p class="err" role="alert">${f.err}</p>` : ''}</div><div class="foot
 // ---------- ปฏิทินงานที่ทำแล้ว ----------
 const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], lead = (y, m) => new Date(Date.UTC(y, m, 1)).getUTCDay();
 function calPage() {
-  const c = U.cal, [y, m] = c.ym, map = C.doneMap(S.state), n = d => map.get(d)?.todos.length || 0;
+  const c = U.cal, [y, m] = c.ym, map = C.doneMap(S.state), n = d => map.get(d)?.length || 0;
   const days = (yy, mm) => Array.from({ length: C.monthLen(yy, mm) }, (_, i) => C.ymd(yy, mm, i + 1)), sum = (yy, mm) => days(yy, mm).reduce((a, d) => a + n(d), 0);
   const nav = `<div class="dhead"><button class="ib" ${act('calstep', -1)} aria-label="ก่อนหน้า">${icon.back}</button><h1>${c.year ? `ปี ${y}` : `${MF[m]} ${y}`}</h1><button class="ib" ${act('calstep', 1)} aria-label="ถัดไป">${icon.next}</button></div>`;
   const top = `<div class="chead"><a class="ib" href="#home" aria-label="กลับหน้าจดงาน">${icon.back}</a><b>ปฏิทิน</b><span><button class="chip" ${act('caltoday')}>วันนี้</button><button class="chip" ${act('calyear')} aria-pressed="${c.year}">${c.year ? 'ดูรายเดือน' : 'ดูทั้งปี'}</button></span></div>`;
@@ -65,13 +65,11 @@ function calPage() {
   }
   const max = wide.matches ? 3 : 2;
   const cellOf = d => {
-    const x = map.get(d), t = x?.todos || [], g = x?.goals || [];
-    return `<button class="cd${d === T ? ' now' : ''}" ${act('calday', d)} aria-pressed="${d === c.day}" aria-label="${th(d)} ทำเสร็จ ${t.length} งาน"><b>${+d.slice(8)}</b>${t.slice(0, max).map(a => `<span class="pill" style="background:${QUAD[a.q][2]}">${e(a.text)}</span>`).join('')}${t.length > max ? `<small>+${t.length - max}</small>` : ''}${g.length ? `<span class="pts">${g.slice(0, 6).map(a => `<i style="background:${col(a.color)}"></i>`).join('')}</span>` : ''}</button>`;
+    const t = map.get(d) || [];
+    return `<button class="cd${d === T ? ' now' : ''}" ${act('calday', d)} aria-pressed="${d === c.day}" aria-label="${th(d)} ทำเสร็จ ${t.length} งาน"><b>${+d.slice(8)}</b>${t.slice(0, max).map(a => `<span class="pill" style="background:${QUAD[a.q][2]}">${e(a.text)}</span>`).join('')}${t.length > max ? `<small>+${t.length - max}</small>` : ''}</button>`;
   };
-  const x = map.get(c.day) || { todos: [], goals: [], habits: [] }, line = (color, text, sub) => `<p class="dn2">${tick(col(color), true, '#4A2F3A', 24)}<span>${e(text)}${sub ? `<small>${e(sub)}</small>` : ''}</span></p>`;
-  const part = (name, l) => l.length ? `<h3>${name}</h3>${l.join('')}` : '';
-  const diary = S.state.diary[c.day];
-  const detail = `<section class="sheet cday" aria-live="polite"><h2>${c.day === T ? 'วันนี้ ' : ''}${DAYF[C.dow(c.day)]} ${th(c.day)}</h2>${part(`งานที่ทำเสร็จ ${x.todos.length} อย่าง`, x.todos.map(t => line(QUAD[t.q][2], t.text, QUAD[t.q][0]))) + part('เป้าหมาย', x.goals.map(g => line(g.color, g.how || g.name))) + part('นิสัย', x.habits.map(h => line(h.color, h.name))) || `<p class="hint">${c.day > T ? 'ยังไม่ถึงวันนี้' : 'ไม่มีบันทึกในวันนี้'}</p>`}${diary ? `<button class="link" ${act('caldiary', c.day)}>อ่านไดอารีวันนี้</button>` : ''}</section>`;
+  const x = map.get(c.day) || [];
+  const detail = `<section class="sheet cday" aria-live="polite"><h2>${c.day === T ? 'วันนี้ ' : ''}${DAYF[C.dow(c.day)]} ${th(c.day)}</h2>${x.length ? `<h3>งานที่ทำเสร็จ ${x.length} อย่าง</h3>${x.map(t => `<p class="dn2">${tick(QUAD[t.q][2], true, '#4A2F3A', 24)}<span>${e(t.text)}<small>${QUAD[t.q][0]}</small></span></p>`).join('')}` : `<p class="hint">${c.day > T ? 'ยังไม่ถึงวันนี้' : 'ไม่มีงานที่ทำเสร็จในวันนี้'}</p>`}</section>`;
   const rows = Math.ceil((lead(y, m) + C.monthLen(y, m)) / 7);
   return `<div class="plain mint full calp">${top}${nav}<div class="scroll cscroll" data-keep="cal-m"><div class="cgrid" style="--rows:${rows}">${WD.map(w => `<span class="wd">${w}</span>`).join('')}${'<span class="cd off"></span>'.repeat(lead(y, m))}${days(y, m).map(cellOf).join('')}${'<span class="cd off"></span>'.repeat(rows * 7 - lead(y, m) - C.monthLen(y, m))}</div>${detail}</div></div>`;
 }
@@ -291,7 +289,7 @@ const A = {
   diarykind() { U.form.kind = U.form.kind === 'diary' ? '' : 'diary'; },
   calstep(n) { const c = U.cal; c.ym = c.year ? [c.ym[0] + +n, c.ym[1]] : shift(c.ym, +n); if (!c.year) c.day = c.ym[0] === +T.slice(0, 4) && c.ym[1] === +T.slice(5, 7) - 1 ? T : C.ymd(c.ym[0], c.ym[1], 1); },
   calyear() { U.cal.year = !U.cal.year; }, calmonth(k) { U.cal.ym = [U.cal.ym[0], +k]; U.cal.year = false; U.cal.day = C.ymd(U.cal.ym[0], +k, 1); if (U.cal.day.slice(0, 7) === T.slice(0, 7)) U.cal.day = T; },
-  caltoday() { U.cal = { ym: toYm(T), day: T, year: false }; }, calday(d) { U.cal.day = d; }, caldiary(d) { U.ddate = d; location.hash = 'diary'; },
+  caltoday() { U.cal = { ym: toYm(T), day: T, year: false }; }, calday(d) { U.cal.day = d; },
   openreset() { U.form = { type: 'reset', id: '' }; }, resetpick(id) { U.form.id = id; },
   doreset() {
     const id = U.form.id, k = 'reset' + (id ? '-' + id : ''), old = S.state.meta[k];

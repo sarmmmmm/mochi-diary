@@ -56,9 +56,9 @@ test('เริ่มนับใหม่: เป็น 0 ล้างยอด
   C.put(s, 'meta', 'reset', { from: T, at: 400 }, 400); assert.equal(C.streak(s, null, T), 0); assert.equal(C.streak(s, 'g1', T), 0);
   C.put(s, 'log', T + '|g1', { v: 1 }, 500); assert.equal(C.streak(s, 'g1', T), 1);
 });
-test('ปฏิทินรวมสิ่งที่ทำในแต่ละวัน และข้อมูลนับถอยหลังที่เสียถูกตัด', () => {
+test('ปฏิทินมีเฉพาะงานที่จดและทำเสร็จ ไม่รวมเป้าหมาย และข้อมูลนับถอยหลังที่เสียถูกตัด', () => {
   const s = setup(); done(s, T); C.put(s, 'todos', 't1', { text: 'ก', q: 1, date: '', time: '', doneOn: T }, 1); C.put(s, 'todos', 't2', { text: 'ข', q: 1, date: T, time: '', doneOn: '' }, 1); C.put(s, 'log', T + '|gX', { v: 1 }, 1);
-  const m = C.doneMap(s); assert.deepEqual([...m.keys()], [T]); assert.equal(m.get(T).todos.length, 1); assert.deepEqual(m.get(T).goals.map(g => g.id), ['g1']);
+  const m = C.doneMap(s); assert.deepEqual([...m.keys()], [T]); assert.deepEqual(m.get(T).map(t => t.id), ['t1']);
   C.put(s, 'counts', 'd1', { name: 'จบ', date: '2027-05-01' }, 1); C.put(s, 'counts', 'd2', { name: 'x', date: 'y' }, 1); assert.deepEqual(Object.keys(C.clean(s).counts), ['d1']);
 });
 
