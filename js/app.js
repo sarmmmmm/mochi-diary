@@ -15,7 +15,7 @@ const wide = matchMedia('(min-width: 900px)');
 const ALL = [1, 1, 1, 1, 1, 1, 1];
 
 let T = C.todayStr();
-const U = { home: 'day', poke: false, set: 'goals', view: 'month', ym: [+T.slice(0, 4), +T.slice(5, 7) - 1], form: null, open: null, note: '', ddate: T, letter: false, toast: '', extra: null, todo: 'grid' };
+const U = { home: 'day', poke: false, set: 'goals', view: 'month', ym: [+T.slice(0, 4), +T.slice(5, 7) - 1], form: null, open: null, note: '', ddate: T, letter: false, toast: '', extra: null, todo: 'grid', cal: { ym: [+T.slice(0, 4), +T.slice(5, 7) - 1], day: T, year: false } };
 
 // ---------- หน้าวันนี้: งานแบ่งตามความสำคัญและความเร่งด่วน ----------
 const QUAD = [['สำคัญและด่วน', 'ทำทันที', '#F493AD', '#FDE9EE'], ['สำคัญ', 'วางแผนการทำ', '#9CC8EF', '#E8F2FB'], ['ด่วน', 'แบ่งงานให้คนช่วย', '#FFD768', '#FFF4D2'], ['สักวันหนึ่ง', 'ลดการทำ', '#CDB4EC', '#F1E9FA']];
@@ -31,7 +31,7 @@ function home() {
   if (U.form?.type === 'todo') return todoForm();
   const v = U.todo, all = C.openTodos(S.state, T), left = all.filter(t => !t.doneOn).length;
   const head = `<header class="th"><div><h1>${DAYF[C.dow(T)]} ${+T.slice(8)} ${MF[+T.slice(5, 7) - 1]}</h1><p>${left ? `เหลือ ${left} งาน` : all.length ? 'เสร็จหมดแล้ว เก่งมาก' : 'วันนี้จะทำอะไรดี'}</p></div><a class="ib" href="#remind" aria-label="แจ้งเตือนและตั้งค่า">${icon.bell}</a></header>
-<div class="tbar"><button class="chip" ${act('todoview', 'done')} aria-pressed="${v === 'done'}">ทำแล้ว</button><span class="vs"><button ${act('todoview', 'grid')} aria-pressed="${v === 'grid'}" aria-label="ดูแบบตาราง">${icon.grid}</button><button ${act('todoview', 'list')} aria-pressed="${v === 'list'}" aria-label="ดูแบบรายการ">${icon.list}</button></span></div>`;
+<div class="tbar"><button class="chip" ${act('todoview', 'done')} aria-pressed="${v === 'done'}">ทำแล้ว</button><a class="chip ca" href="#calendar">${icon.cal}ปฏิทิน</a><span class="vs"><button ${act('todoview', 'grid')} aria-pressed="${v === 'grid'}" aria-label="ดูแบบตาราง">${icon.grid}</button><button ${act('todoview', 'list')} aria-pressed="${v === 'list'}" aria-label="ดูแบบรายการ">${icon.list}</button></span></div>`;
   const group = (name, l) => l.length ? `<section class="sheet tg"><h2>${name}</h2>${l.map(todoRow).join('')}</section>` : '';
   let body;
   if (v === 'done') {
@@ -52,7 +52,38 @@ function todoForm() {
 ${f.err ? `<p class="err" role="alert">${f.err}</p>` : ''}</div><div class="foot"><button class="big" ${act('savetodo')}>บันทึก</button>${f.id ? `<button class="line" ${act('deltodo')}>ลบ</button>` : ''}</div></div>`;
 }
 
+// ---------- ปฏิทินงานที่ทำแล้ว ----------
+const WD = ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'], lead = (y, m) => new Date(Date.UTC(y, m, 1)).getUTCDay();
+function calPage() {
+  const c = U.cal, [y, m] = c.ym, map = C.doneMap(S.state), n = d => map.get(d)?.todos.length || 0;
+  const days = (yy, mm) => Array.from({ length: C.monthLen(yy, mm) }, (_, i) => C.ymd(yy, mm, i + 1)), sum = (yy, mm) => days(yy, mm).reduce((a, d) => a + n(d), 0);
+  const nav = `<div class="dhead"><button class="ib" ${act('calstep', -1)} aria-label="ก่อนหน้า">${icon.back}</button><h1>${c.year ? `ปี ${y}` : `${MF[m]} ${y}`}</h1><button class="ib" ${act('calstep', 1)} aria-label="ถัดไป">${icon.next}</button></div>`;
+  const top = `<div class="chead"><a class="ib" href="#home" aria-label="กลับหน้าจดงาน">${icon.back}</a><b>ปฏิทิน</b><span><button class="chip" ${act('caltoday')}>วันนี้</button><button class="chip" ${act('calyear')} aria-pressed="${c.year}">${c.year ? 'ดูรายเดือน' : 'ดูทั้งปี'}</button></span></div>`;
+  if (c.year) {
+    const s = MS.map((_, k) => sum(y, k)), total = s.reduce((a, b) => a + b, 0);
+    return `<div class="plain mint full calp">${top}${nav}<div class="scroll cscroll" data-keep="cal-y"><p class="ctotal">${total ? `ทำเสร็จทั้งปี <b>${total}</b> งาน` : 'ปีนี้ยังไม่มีงานที่ทำเสร็จ'}</p><div class="minis">${MF.map((name, k) => `<button class="mini" ${act('calmonth', k)} aria-label="${name} ทำเสร็จ ${s[k]} งาน"><span class="mh"><b>${MS[k]}</b>${s[k] ? `${s[k]} งาน` : ''}</span><span class="mg">${'<i></i>'.repeat(lead(y, k))}${days(y, k).map(d => { const q = Math.min(4, n(d)); return `<i class="d${q}${d === T ? ' now' : ''}"></i>`; }).join('')}</span></button>`).join('')}</div><p class="hint">สียิ่งเข้ม ยิ่งทำเสร็จหลายงาน แตะเดือนเพื่อดูรายละเอียด</p></div></div>`;
+  }
+  const max = wide.matches ? 3 : 2;
+  const cellOf = d => {
+    const x = map.get(d), t = x?.todos || [], g = x?.goals || [];
+    return `<button class="cd${d === T ? ' now' : ''}" ${act('calday', d)} aria-pressed="${d === c.day}" aria-label="${th(d)} ทำเสร็จ ${t.length} งาน"><b>${+d.slice(8)}</b>${t.slice(0, max).map(a => `<span class="pill" style="background:${QUAD[a.q][2]}">${e(a.text)}</span>`).join('')}${t.length > max ? `<small>+${t.length - max}</small>` : ''}${g.length ? `<span class="pts">${g.slice(0, 6).map(a => `<i style="background:${col(a.color)}"></i>`).join('')}</span>` : ''}</button>`;
+  };
+  const x = map.get(c.day) || { todos: [], goals: [], habits: [] }, line = (color, text, sub) => `<p class="dn2">${tick(col(color), true, '#4A2F3A', 24)}<span>${e(text)}${sub ? `<small>${e(sub)}</small>` : ''}</span></p>`;
+  const part = (name, l) => l.length ? `<h3>${name}</h3>${l.join('')}` : '';
+  const diary = S.state.diary[c.day];
+  const detail = `<section class="sheet cday" aria-live="polite"><h2>${c.day === T ? 'วันนี้ ' : ''}${DAYF[C.dow(c.day)]} ${th(c.day)}</h2>${part(`งานที่ทำเสร็จ ${x.todos.length} อย่าง`, x.todos.map(t => line(QUAD[t.q][2], t.text, QUAD[t.q][0]))) + part('เป้าหมาย', x.goals.map(g => line(g.color, g.how || g.name))) + part('นิสัย', x.habits.map(h => line(h.color, h.name))) || `<p class="hint">${c.day > T ? 'ยังไม่ถึงวันนี้' : 'ไม่มีบันทึกในวันนี้'}</p>`}${diary ? `<button class="link" ${act('caldiary', c.day)}>อ่านไดอารีวันนี้</button>` : ''}</section>`;
+  const rows = Math.ceil((lead(y, m) + C.monthLen(y, m)) / 7);
+  return `<div class="plain mint full calp">${top}${nav}<div class="scroll cscroll" data-keep="cal-m"><div class="cgrid" style="--rows:${rows}">${WD.map(w => `<span class="wd">${w}</span>`).join('')}${'<span class="cd off"></span>'.repeat(lead(y, m))}${days(y, m).map(cellOf).join('')}${'<span class="cd off"></span>'.repeat(rows * 7 - lead(y, m) - C.monthLen(y, m))}</div>${detail}</div></div>`;
+}
+
 // ---------- หน้าโมจิ ----------
+const countList = () => C.live(S.state, 'counts').sort((a, b) => a.date < b.date ? -1 : 1);
+const soon = () => countList().filter(c => c.date >= T);
+const strip2 = () => { const l = soon().slice(0, 5); return l.length ? `<div class="cstrip">${l.map(c => { const n = C.diff(c.date, T); return `<a href="#goals" style="background:${col(c.color)}">${e(c.name)} ${n ? `อีก <b>${n}</b> วัน` : '<b>วันนี้!</b>'}</a>`; }).join('')}</div>` : ''; };
+function resetForm() {
+  const gs = C.live(S.state, 'goals').filter(g => g.start <= T), f = U.form, z = S.state.meta['reset' + (f.id ? '-' + f.id : '')], undo = z && z.from === T;
+  return `<div class="plain pink"><header class="sub"><button class="ib" ${act('closeform')} aria-label="กลับ">${icon.back}</button><h1>เริ่มนับใหม่</h1></header><div class="scroll sheet form"><p>วันต่อเนื่องจะกลับไปเป็น 0 และยอดชดเชยที่ค้างจะถูกล้าง งาน ไดอารี และตารางนิสัยที่บันทึกไว้ยังอยู่ครบ</p><div><b class="lb">เริ่มใหม่ที่ไหน</b><div class="pickl"><button ${act('resetpick', '')} aria-pressed="${!f.id}"><span>ทั้งหมด</span><b>${C.streak(S.state, null, T)} วัน</b></button>${gs.map(g => `<button ${act('resetpick', g.id)} aria-pressed="${f.id === g.id}"><span>${e(g.name)}</span><b>${C.streak(S.state, g.id, T)} วัน</b></button>`).join('')}</div></div></div><div class="foot"><button class="big" ${act('doreset')}>เริ่มนับใหม่</button>${undo ? `<button class="line" ${act('undoreset')}>ยกเลิกที่กดวันนี้</button>` : ''}</div></div>`;
+}
 const makeGoal = (f, order) => ({ name: f.name, how: f.how || '', color: f.color, kind: f.kind || '', order, start: f.start || T, end: f.end || '', sched: [{ from: f.start || T, days: f.days || ALL }], remind: f.remind || { on: true, time: f.time || '19:00', days: f.days || ALL, until: f.end || '' } });
 
 function leftTag(g) {
@@ -63,6 +94,7 @@ function leftTag(g) {
 const dots = g => `<span class="dots">${C.lastDays(S.state, g, T).map(d => `<i class="${d.state}" style="${d.state === 'done' ? `background:${col(g.color)}` : ''}"></i>`).join('')}</span>`;
 
 function garden() {
+  if (U.form?.type === 'reset') return resetForm();
   const goals = C.live(S.state, 'goals');
   if (!goals.length) return welcome();
   const d = C.dayStatus(S.state, T), st = C.streak(S.state, null, T), left = d.petals.length - d.n;
@@ -71,17 +103,17 @@ function garden() {
 ${g.debt.before ? `<button class="pay" ${act('pay', g.id)} aria-pressed="${g.debt.paidToday}">${tick(col(g.color), g.debt.paidToday, '#4A2F3A', 26)}ชดเชย</button>` : wide.matches ? `<span class="run"><b>${C.streak(S.state, g.id, T)}</b> วันต่อเนื่อง${dots(g)}</span>` : `<span class="tag" style="background:${col(g.color)}">${g.today ? leftTag(g) : 'วันพัก'}</span>`}</div>`;
   const list = d.resting ? `<div class="restbox"><h2>${C.activeRest(S.state).from === T ? 'วันนี้พักกันเถอะ' : `พักมา ${C.diff(T, C.activeRest(S.state).from) + 1} วันแล้ว`}</h2><p>พักแล้วไม่นับว่าขาด วันต่อเนื่องยังอยู่ โมจิรอวันที่กลับมาปลุกนะ</p><button class="big" ${act('wake')}>ปลุกโมจิ กลับมาทำต่อ</button></div>`
     : d.goals.length ? d.goals.map(row).join('') : '<p class="empty">วันนี้ไม่มีอะไรต้องทำ พักให้เต็มที่นะ</p>';
-  const streaks = goals.filter(g => g.start <= T).map(g => `<div class="task st"><span class="grow"><b>${e(g.name)}</b>${dots(g)}</span><span class="num" style="background:${col(g.color)}"><b>${C.streak(S.state, g.id, T)}</b> วัน</span></div>`).join('') + '<p class="hint">จุดขวาสุดคือวันนี้ เส้นประคือวันที่ขาด</p>';
-  const count = goals.filter(g => (g.end && g.end >= T) || g.start > T).slice(0, 6);
+  const streaks = goals.filter(g => g.start <= T).map(g => `<div class="task st"><span class="grow"><b>${e(g.name)}</b>${dots(g)}</span><span class="num" style="background:${col(g.color)}"><b>${C.streak(S.state, g.id, T)}</b> วัน</span></div>`).join('') + '<p class="hint">จุดขวาสุดคือวันนี้ เส้นประคือวันที่ขาด</p>' + `<button class="link" ${act('openreset')}>เริ่มนับใหม่</button>`;
+  const count = [...soon().map(c => ({ ...c, start: T, end: c.date })), ...goals.filter(g => (g.end && g.end >= T) || g.start > T)].slice(0, 6);
   const scene = `<section class="scene">${cloth}<div class="top"><h1>${DAYF[C.dow(T)]} ${+T.slice(8)} ${MF[+T.slice(5, 7) - 1]}</h1><a class="ib" href="#remind" aria-label="แจ้งเตือนและตั้งค่า">${icon.bell}</a></div>
 <div class="badge"><b>${st}</b>วันต่อเนื่อง</div><p class="say" aria-live="polite">${say}</p>
 <button class="body${d.bloom ? ' joy' : ''}" ${act('poke')} aria-label="แตะโมจิ">${mochi(d.petals.map(g => g.done ? col(g.color) : '#FFF3F5'), { asleep: d.asleep, blanket: d.resting, joy: d.bloom })}</button>
 ${U.poke && !d.resting ? `<button class="restbtn" ${act('rest')}>วันนี้ขอพักนะ</button>` : ''}</section>`;
-  if (wide.matches) return `<div class="book two">${scene}<section class="page"><h2>ต้องทำวันนี้ <small>${d.n}/${d.petals.length} กลีบ</small></h2><div class="scroll" data-keep="list">${list}</div>${count.length ? `<h2>นับถอยหลัง</h2><div class="cards">${count.map(g => { const w = g.start > T; return `<div style="background:${col(g.color)}"><b>${C.diff(w ? g.start : g.end, T)}</b>${w ? 'วันจะเริ่ม' : 'วัน'}<span>${e(g.name)}</span></div>`; }).join('')}</div>` : ''}</section></div>`;
-  return `${scene}<section class="under"><div class="seg"><button ${act('homeview', 'day')} aria-pressed="${U.home === 'day'}">ต้องทำวันนี้ ${d.n}/${d.petals.length}</button><button ${act('homeview', 'streak')} aria-pressed="${U.home !== 'day'}">วันต่อเนื่อง</button></div><div class="scroll" data-keep="list">${U.home === 'day' ? list : streaks}</div></section>`;
+  if (wide.matches) return `<div class="book two">${scene}<section class="page"><h2>ต้องทำวันนี้ <small>${d.n}/${d.petals.length} กลีบ</small></h2><div class="scroll" data-keep="list">${list}<button class="link" ${act('openreset')}>เริ่มนับวันต่อเนื่องใหม่</button></div>${count.length ? `<h2>นับถอยหลัง</h2><div class="cards">${count.map(g => { const w = g.start > T; return `<div style="background:${col(g.color)}"><b>${C.diff(w ? g.start : g.end, T)}</b>${w ? 'วันจะเริ่ม' : 'วัน'}<span>${e(g.name)}</span></div>`; }).join('')}</div>` : ''}</section></div>`;
+  return `${scene}<section class="under"><div class="seg"><button ${act('homeview', 'day')} aria-pressed="${U.home === 'day'}">ต้องทำวันนี้ ${d.n}/${d.petals.length}</button><button ${act('homeview', 'streak')} aria-pressed="${U.home !== 'day'}">วันต่อเนื่อง</button></div>${strip2()}<div class="scroll" data-keep="list">${U.home === 'day' ? list : streaks}</div></section>`;
 }
 function welcome() {
-  return `<div class="plain pink"><div class="hello">${mochi([], {})}<h1>สวัสดี เราชื่อโมจิ</h1><p>เพิ่มเป้าหมายแรก แล้วมาเติมกลีบดอกไม้กัน</p><button class="big" ${act('newgoal', 'go')}>เพิ่มเป้าหมายแรก</button><a class="link" href="#settings">เคยใช้แล้ว ดึงข้อมูลเดิมกลับมา</a></div></div>`;
+  return `<div class="plain pink"><div class="hello">${mochi([], {})}<h1>สวัสดี เราชื่อโมจิ</h1><p>เพิ่มเป้าหมายแรก แล้วมาเติมกลีบดอกไม้กัน</p>${strip2()}<button class="big" ${act('newgoal', 'go')}>เพิ่มเป้าหมายแรก</button><a class="link" href="#settings">เคยใช้แล้ว ดึงข้อมูลเดิมกลับมา</a></div></div>`;
 }
 
 // ---------- เป้าหมาย ----------
@@ -91,7 +123,11 @@ function goals() {
     const w = g.start > T, n = w ? C.diff(g.start, T) : g.end ? C.diff(g.end, T) : null;
     return `<div class="goal"><div class="left" style="background:${col(g.color)}">${n === null ? '<span>ทำ</span><b class="s">ทุกวัน</b><span>ไม่มีเดดไลน์</span>' : `<span>${w ? 'เริ่มในอีก' : n < 0 ? 'ครบกำหนดมา' : 'เหลือ'}</span><b>${Math.abs(n)}</b><span>วัน</span>`}</div><div class="grow"><h2>${e(g.name)}</h2><p>${g.end ? (w ? `${th(g.start)} ถึง ${th(g.end)}` : `ภายใน ${th(g.end)}`) : w ? `เริ่ม ${th(g.start)}` : 'ไม่กำหนดวันจบ'}</p><p>${e(g.how)}</p></div><div class="gb"><button class="ib" ${act('editgoal', g.id)} aria-label="แก้ไข ${e(g.name)}">${icon.pen}</button><button class="ib" ${act('delgoal', g.id)} aria-label="ลบ ${e(g.name)}">${icon.bin}</button></div></div>`;
   }).join('');
-  return `<div class="plain yellow"><header><h1>เป้าหมายของฉัน</h1><button class="chip" ${act('newgoal')}>+ เพิ่ม</button></header><div class="scroll goals" data-keep="goals">${list || '<p class="empty">ยังไม่มีเป้าหมาย กดเพิ่มได้เลย</p>'}</div></div>`;
+  const counts = countList().map(c => {
+    const n = C.diff(c.date, T);
+    return `<div class="goal"><div class="left" style="background:${col(c.color)}">${n ? `<span>${n > 0 ? 'อีก' : 'ผ่านมา'}</span><b>${Math.abs(n)}</b><span>วัน</span>` : '<b class="s">วันนี้!</b>'}</div><div class="grow"><h2>${e(c.name)}</h2><p>${DAYF[C.dow(c.date)]} ${th(c.date)}</p></div><div class="gb"><button class="ib" ${act('editcount', c.id)} aria-label="แก้ไข ${e(c.name)}">${icon.pen}</button><button class="ib" ${act('delcount', c.id)} aria-label="ลบ ${e(c.name)}">${icon.bin}</button></div></div>`;
+  }).join('');
+  return `<div class="plain yellow"><header><h1>เป้าหมายของฉัน</h1><button class="chip" ${act('newgoal')}>+ เพิ่ม</button></header><div class="scroll goals" data-keep="goals">${counts ? `<h2 class="gsec">นับถอยหลัง</h2>${counts}` : ''}${counts && list ? '<h2 class="gsec">ทำทุกวัน</h2>' : ''}${list || (counts ? '' : '<p class="empty">ยังไม่มีเป้าหมาย กดเพิ่มได้เลย</p>')}</div></div>`;
 }
 const dayPick = (days, a, color, v) => `<div class="days">${DAY.map((t, i) => `<button type="button" ${act(a, (v === undefined ? '' : v + ',') + i)} aria-pressed="${!!days[i]}" aria-label="${DAYF[i]}" style="${days[i] ? `background:${col(color)}` : ''}">${t}</button>`).join('')}</div>`;
 const palette = f => `<div class="pal">${COLORS.map((c, i) => `<button type="button" ${act('color', c)} aria-pressed="${f.color === c}" aria-label="สี${CNAME[i]}"><i style="background:${c}"></i></button>`).join('')}</div>`;
@@ -102,8 +138,14 @@ function calendar(f) {
   return `<div class="calhead"><button type="button" class="ib" ${act('calmove', -1)} aria-label="เดือนก่อน">${icon.back}</button><b>${MF[m]} ${y}</b><button type="button" class="ib" ${act('calmove', 1)} aria-label="เดือนถัดไป">${icon.next}</button></div><div class="cal">${c}</div>`;
 }
 function goalForm() {
-  const f = U.form, began = f.id && f.start < T;
-  return `<div class="plain yellow"><header class="sub"><button class="ib" ${act('closeform')} aria-label="กลับ">${icon.back}</button><h1>${f.id ? 'แก้ไขเป้าหมาย' : 'เป้าหมายใหม่'}</h1></header><div class="scroll sheet form" data-keep="gform">
+  const f = U.form, began = f.id && f.start < T, cd = f.mode === 'count';
+  const kinds = f.id ? '' : `<div class="seg gk"><button type="button" ${act('mode', '')} aria-pressed="${!cd}">ทำทุกวัน</button><button type="button" ${act('mode', 'count')} aria-pressed="${cd}">นับถอยหลัง</button></div>`;
+  if (cd) return `<div class="plain yellow"><header class="sub"><button class="ib" ${act('closeform')} aria-label="กลับ">${icon.back}</button><h1>${f.id ? 'แก้ไขวันนับถอยหลัง' : 'เป้าหมายใหม่'}</h1></header><div class="scroll sheet form" data-keep="gform">${kinds}
+<label>นับถอยหลังถึงวันอะไร<input data-f="name" id="f-name" value="${e(f.name)}" maxlength="60" placeholder="เช่น วันเรียนจบ"></label>
+<div><b class="lb">สี</b>${palette(f)}</div>
+<div class="when2"><small>วันที่</small><b>${f.end ? `${DAYF[C.dow(f.end)]} ${th(f.end)}` : 'เลือกจากปฏิทิน'}</b></div>
+<div>${calendar(f)}</div>${f.err ? `<p class="err" role="alert">${f.err}</p>` : ''}</div><div class="foot"><button class="big" ${act('savecount')}>${f.end && f.end > T ? `บันทึก อีก ${C.diff(f.end, T)} วัน` : 'บันทึก'}</button>${f.id ? `<button class="line" ${act('delcount', f.id)}>ลบ</button>` : ''}</div></div>`;
+  return `<div class="plain yellow"><header class="sub"><button class="ib" ${act('closeform')} aria-label="กลับ">${icon.back}</button><h1>${f.id ? 'แก้ไขเป้าหมาย' : 'เป้าหมายใหม่'}</h1></header><div class="scroll sheet form" data-keep="gform">${kinds}
 <label>ชื่อเป้าหมาย<input data-f="name" id="f-name" value="${e(f.name)}" maxlength="60" placeholder="เช่น สอบ TOEIC 750"></label>
 <label>สิ่งที่จะทำทุกวัน<input data-f="how" id="f-how" value="${e(f.how)}" maxlength="80" placeholder="เช่น ทำโจทย์ 1 ชุด"></label>
 <div><b class="lb">สีกลีบดอกไม้</b>${palette(f)}</div>
@@ -200,14 +242,14 @@ function settings() {
 const repo = () => { const m = location.hostname.match(/^([\w-]+)\.github\.io$/); return m ? `${m[1]}/${location.pathname.split('/')[1]}#readme` : ''; };
 
 // ---------- วาดหน้าจอ ----------
-const PAGES = { home, mochi: garden, goals, works, diary, habits, remind, settings }, TABS = [['mochi', 'โมจิ'], ['home', 'วันนี้'], ['goals', 'เป้าหมาย'], ['works', 'ผลงาน'], ['diary', 'ไดอารี']];
+const PAGES = { home, calendar: calPage, mochi: garden, goals, works, diary, habits, remind, settings }, TABS = [['mochi', 'โมจิ'], ['home', 'วันนี้'], ['goals', 'เป้าหมาย'], ['works', 'ผลงาน'], ['diary', 'ไดอารี']];
 const page = () => { const p = location.hash.slice(1); return Object.hasOwn(PAGES, p) ? p : 'mochi'; };
 let shown = '', drag = null;
 function draw() {
   if (drag?.ghost) { drag.stale = true; return; }
   const p = page(), keep = {}, f = document.activeElement, fk = f && f !== document.body && app.contains(f) ? (f.id ? '#' + f.id : f.dataset.a ? `[data-a="${f.dataset.a}"]${f.dataset.v === undefined ? '' : `[data-v="${CSS.escape(f.dataset.v)}"]`}` : '') : '', sel = f?.id && 'selectionStart' in f ? [f.selectionStart, f.selectionEnd] : null;
   app.querySelectorAll('[data-keep]').forEach(x => { keep[x.dataset.keep] = [x.scrollTop, x.scrollLeft]; });
-  const tab = p === 'habits' ? 'diary' : p === 'remind' || p === 'settings' ? 'mochi' : p;
+  const tab = p === 'habits' ? 'diary' : p === 'calendar' ? 'home' : p === 'remind' || p === 'settings' ? 'mochi' : p;
   app.className = 'p-' + tab;
   app.innerHTML = `<main>${PAGES[p]()}</main><nav class="tabs" aria-label="เมนูหลัก">${TABS.map(t => `<a href="#${t[0]}" class="t-${t[0]}" ${tab === t[0] ? 'aria-current="page"' : ''}>${t[1]}</a>`).join('')}</nav>${U.toast ? `<div class="toast" role="status">${e(U.toast)}</div>` : ''}`;
   app.querySelectorAll('[data-keep]').forEach(x => {
@@ -245,13 +287,30 @@ const A = {
     const time = /^\d\d:\d\d$/.test(f.time) ? f.time : '', date = C.isDate(f.date) ? f.date : time ? T : '';
     S.save('todos', f.id || S.newId('t'), { text, q: f.q, date, time, doneOn: f.doneOn || '', order: f.order || order('todos') }); closeForm(); navigator.storage?.persist?.();
   },
-  deltodo() { if (confirm('ลบงานนี้?')) { softDel('todos', U.form.id); closeForm(); } },
+  deltodo() { if (confirm(U.form.doneOn ? 'ลบงานนี้? จะหายจากปฏิทินด้วย' : 'ลบงานนี้?')) { softDel('todos', U.form.id); closeForm(); } },
   diarykind() { U.form.kind = U.form.kind === 'diary' ? '' : 'diary'; },
+  calstep(n) { const c = U.cal; c.ym = c.year ? [c.ym[0] + +n, c.ym[1]] : shift(c.ym, +n); if (!c.year) c.day = c.ym[0] === +T.slice(0, 4) && c.ym[1] === +T.slice(5, 7) - 1 ? T : C.ymd(c.ym[0], c.ym[1], 1); },
+  calyear() { U.cal.year = !U.cal.year; }, calmonth(k) { U.cal.ym = [U.cal.ym[0], +k]; U.cal.year = false; U.cal.day = C.ymd(U.cal.ym[0], +k, 1); if (U.cal.day.slice(0, 7) === T.slice(0, 7)) U.cal.day = T; },
+  caltoday() { U.cal = { ym: toYm(T), day: T, year: false }; }, calday(d) { U.cal.day = d; }, caldiary(d) { U.ddate = d; location.hash = 'diary'; },
+  openreset() { U.form = { type: 'reset', id: '' }; }, resetpick(id) { U.form.id = id; },
+  doreset() {
+    const id = U.form.id, k = 'reset' + (id ? '-' + id : ''), old = S.state.meta[k];
+    if (!confirm(id ? `เริ่มนับ "${G(id).name}" ใหม่จาก 0?` : 'เริ่มนับวันต่อเนื่องทั้งหมดใหม่จาก 0?')) return;
+    S.save('meta', k, { from: T, at: Date.now(), prev: old?.from ? { from: old.from, at: old.at } : null }); closeForm(); toast('เริ่มนับใหม่แล้ว');
+  },
+  undoreset() { const k = 'reset' + (U.form.id ? '-' + U.form.id : ''); S.save('meta', k, { from: '', at: 0, ...S.state.meta[k].prev }); closeForm(); toast('ยกเลิกแล้ว ตัวเลขเดิมกลับมา'); },
+  mode(m) { U.form.mode = m; U.form.which = 'end'; U.form.err = ''; },
+  editcount(id) { const c = S.state.counts[id]; U.form = { type: 'goal', mode: 'count', id, name: c.name, color: c.color, start: T, end: c.date, which: 'end', ym: toYm(c.date > T ? c.date : T) }; },
+  savecount() {
+    const f = U.form, name = f.name.trim(); if (!name) { f.err = 'ใส่ชื่อวันก่อนนะ'; return; } if (!f.end) { f.err = 'เลือกวันจากปฏิทินก่อนนะ'; return; }
+    S.save('counts', f.id || S.newId('d'), { name, color: f.color, date: f.end }); closeForm(); toast('เริ่มนับถอยหลังแล้ว');
+  },
+  delcount(id) { if (confirm(`ลบ "${S.state.counts[id].name}"?`)) { closeForm(); softDel('counts', id); } },
   newgoal(go) { if (go) { U.jump = true; location.hash = 'goals'; } U.form = { type: 'goal', kind: '', name: '', how: '', color: COLORS[C.live(S.state, 'goals').length % 7], days: ALL, start: T, end: '', which: 'end', ym: toYm(T) }; },
   editgoal(id) { const g = G(id); U.form = { type: 'goal', id, kind: g.kind, name: g.name, how: g.how, color: g.color, days: C.daysOf(g), start: g.start, end: g.end, which: 'end', ym: toYm(g.end && g.end > T ? g.end : T) }; },
   closeform: closeForm, color(c) { U.form.color = c; }, fday(i) { U.form.days = flip(U.form.days, +i); }, which(w) { U.form.which = w; const d = U.form[w]; if (d && d >= T) U.form.ym = toYm(d); },
   calmove(n) { U.form.ym = shift(U.form.ym, +n); }, noend() { U.form.end = ''; },
-  date(s) { const f = U.form; if (f.which === 'end') f.end = s; else { f.start = s; if (f.end && f.end < s) f.end = ''; } },
+  date(s) { const f = U.form; f.err = ''; if (f.which === 'end') f.end = s; else { f.start = s; if (f.end && f.end < s) f.end = ''; } },
   savegoal() {
     const f = U.form, name = f.name.trim(); if (!name) { f.err = 'ใส่ชื่อเป้าหมายก่อนนะ'; return; } if (!f.days.some(Boolean)) { f.err = 'เลือกวันที่จะทำอย่างน้อย 1 วัน'; return; }
     const how = f.how.trim();
@@ -371,7 +430,7 @@ app.addEventListener('change', async ev => {
 });
 addEventListener('hashchange', () => { dropDrag(false); if (U.jump) U.jump = false; else closeForm(); U.poke = false; U.note = ''; draw(); });
 wide.addEventListener('change', draw);
-function wakeUp() { const n = C.todayStr(); if (n !== T) { if (U.ddate === T) U.ddate = n; T = n; U.ym = toYm(T); draw(); } }
+function wakeUp() { const n = C.todayStr(); if (n !== T) { if (U.ddate === T) U.ddate = n; if (U.cal.day === T) U.cal = { ...U.cal, day: n, ym: toYm(n) }; T = n; U.ym = toYm(T); draw(); } }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { wakeUp(); S.later(200); } });
 addEventListener('online', () => S.later(200));
 setInterval(wakeUp, 30000);

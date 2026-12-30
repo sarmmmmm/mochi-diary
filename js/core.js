@@ -1,7 +1,7 @@
 // กติกาทั้งหมดของแอป ไม่ยุ่งกับหน้าจอหรือที่เก็บข้อมูล จึงทดสอบแยกได้ (npm test)
 // วันที่ทุกตัวเป็นข้อความ 'YYYY-MM-DD' ตามเวลาในเครื่องของผู้ใช้
 
-export const COLLS = ['goals', 'habits', 'log', 'makeup', 'rest', 'diary', 'works', 'contests', 'weights', 'meta', 'todos'];
+export const COLLS = ['goals', 'habits', 'log', 'makeup', 'rest', 'diary', 'works', 'contests', 'weights', 'meta', 'todos', 'counts'];
 export const EDIT_DAYS = 2;
 const pad = n => String(n).padStart(2, '0');
 
@@ -45,6 +45,7 @@ export function clean(raw) {
       continue;
     }
     if (c === 'rest' && !isDate(r.from)) continue;
+    if (c === 'counts' && !(isDate(r.date) && typeof r.name === 'string')) continue;
     out[c][k] = r;
   }
   return out;
@@ -76,9 +77,15 @@ export function withDays(goal, days, today) {
 }
 
 // ยอดชดเชย: ขาดกี่วัน ทำข้อนั้นเพิ่มเท่านั้นรอบ วันละไม่เกิน 1 รอบ
+// เริ่มนับใหม่: ไม่ลบประวัติ แค่นับวันต่อเนื่องและยอดชดเชยตั้งแต่จุดที่กดเป็นต้นไป
+export function resetOf(state, id) {
+  const l = [state.meta.reset, id && state.meta['reset-' + id]].filter(r => r && isDate(r.from) && Number.isFinite(r.at));
+  return l.sort((a, b) => b.at - a.at)[0] || null;
+}
 export function debt(state, g, today) {
   let owe = 0;
-  for (let d = g.start; d < today; d = addDays(d, 1)) {
+  const r = resetOf(state, g.id);
+  for (let d = r && r.from > g.start ? r.from : g.start; d < today; d = addDays(d, 1)) {
     if (state.makeup[d + '|' + g.id]?.v === 1 && owe > 0) owe--;
     if (planned(state, g, d, today) && !isDone(state, g.id, d)) owe++;
   }
@@ -88,15 +95,16 @@ export function debt(state, g, today) {
 
 // วันต่อเนื่อง: วันที่ขาดหรือพัก ตัวเลขหยุดค้างไว้ ไม่กลับเป็นศูนย์
 export function streak(state, id, today) {
-  const dates = new Set();
+  const dates = new Set(), z = resetOf(state, id);
   for (const [k, r] of Object.entries(state.log)) {
     const [date, who] = k.split('|');
-    if (r.v === 1 && date <= today && (id ? who === id : who[0] === 'g')) dates.add(date);
+    if (r.v === 1 && date <= today && (id ? who === id : who[0] === 'g') && (!z || date > z.from || (date === z.from && r.t > z.at))) dates.add(date);
   }
   return dates.size;
 }
 export const lastDays = (state, g, today, n = 7) => Array.from({ length: n }, (_, i) => {
-  const date = addDays(today, i - n + 1);
+  const date = addDays(today, i - n + 1), z = resetOf(state, g.id);
+  if (z && date < z.from) return { date, state: 'rest' };
   return { date, state: isDone(state, g.id, date) ? 'done' : planned(state, g, date, today) ? (date === today ? 'wait' : 'miss') : 'rest' };
 });
 
@@ -140,3 +148,15 @@ const when = t => (t.date || '9999-99-99') + (t.time || '99:99');
 export const openTodos = (state, today, q) => live(state, 'todos').filter(t => (q == null || t.q === q) && (!t.doneOn || t.doneOn === today))
   .sort((a, b) => !!a.doneOn - !!b.doneOn || (when(a) < when(b) ? -1 : when(a) > when(b) ? 1 : 0));
 export const doneTodos = (state, date) => live(state, 'todos').filter(t => t.doneOn && (!date || t.doneOn === date)).sort((a, b) => a.doneOn > b.doneOn ? -1 : a.doneOn < b.doneOn ? 1 : b.t - a.t);
+
+// ปฏิทิน: แต่ละวันทำอะไรไปบ้าง (งานที่ติ๊กเสร็จ เป้าหมาย และนิสัย)
+export function doneMap(state) {
+  const map = new Map(), day = d => { if (!map.has(d)) map.set(d, { todos: [], goals: [], habits: [] }); return map.get(d); };
+  for (const t of doneTodos(state).reverse()) day(t.doneOn).todos.push(t);
+  for (const [k, r] of Object.entries(state.log)) {
+    const [d, id] = k.split('|'), set = id?.[0] === 'g' ? 'goals' : 'habits', x = state[set][id];
+    if (r.v === 1 && x && isDate(d)) day(d)[set].push({ ...x, id });
+  }
+  for (const d of map.values()) for (const s of ['goals', 'habits']) d[s].sort((a, b) => (a.order || 0) - (b.order || 0));
+  return map;
+}

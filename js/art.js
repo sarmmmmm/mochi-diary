@@ -32,6 +32,7 @@ export const icon = {
   pen: ic('<path d="M4 20l1.200-5L16 4.200 19.800 8 9 18.800z"/><path d="M13.500 6.700l3.800 3.800"/>', '#FFE08A'),
   bin: ic('<path d="M5 7h14M10 7V4.500h4V7M7 7l1 13h8l1-13"/>'), plus: ic('<path d="M12 5v14M5 12h14"/>'),
   grid: ic('<rect x="4" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="4" width="6.500" height="6.500" rx="1.500"/><rect x="4" y="13.500" width="6.500" height="6.500" rx="1.500"/><rect x="13.500" y="13.500" width="6.500" height="6.500" rx="1.500"/>'), list: ic('<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/>'),
+  cal: ic('<rect x="4" y="5.500" width="16" height="14.500" rx="2.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4"/>'),
   back: ic('<path d="M15 5l-7 7 7 7"/>'), next: ic('<path d="M9 5l7 7-7 7"/>')
 };
 export const envelope = `<svg aria-hidden="true" width="66" height="48" viewBox="0 0 66 48"><rect x="2" y="3" width="62" height="42" rx="4" fill="#FFFAF0" stroke="${INK}" stroke-width="2.500"/><path d="M3 6l30 21L63 6" fill="none" stroke="${INK}" stroke-width="2.500" stroke-linejoin="round"/><path d="M33 36c-8-5-10-9-8-12.500 2-3 6-2.500 8 .8 2-3.300 6-3.800 8-.8 2 3.500 0 7.500-8 12.500z" fill="#D63C68"/></svg>`;

@@ -46,6 +46,22 @@ test('งานวันนี้: เสร็จแล้วบันทึก
   s.todos.t1.q = 9; s.todos.t2.date = '<b>'; const c = C.clean(s); assert.equal(c.todos.t1.q, 3); assert.equal(c.todos.t2.date, '');
 });
 
+test('เริ่มนับใหม่: เป็น 0 ล้างยอดชดเชย ประวัติยังอยู่ และยกเลิกได้', () => {
+  const s = setup(); done(s, '2026-12-20', '2026-12-21', T);
+  assert.equal(C.streak(s, 'g1', T), 3); assert.equal(C.debt(s, G(s), T).before, 3);
+  C.put(s, 'meta', 'reset-g1', { from: T, at: 100 }, 100);
+  assert.equal(C.streak(s, 'g1', T), 0); assert.equal(C.streak(s, null, T), 3); assert.equal(C.debt(s, G(s), T).before, 0); assert.equal(C.isDone(s, 'g1', '2026-12-20'), true);
+  C.put(s, 'log', '2026-12-26|g1', { v: 1 }, 200); assert.equal(C.streak(s, 'g1', '2026-12-26'), 1);
+  C.put(s, 'meta', 'reset-g1', { from: '', at: 0 }, 300); assert.equal(C.streak(s, 'g1', T), 3);
+  C.put(s, 'meta', 'reset', { from: T, at: 400 }, 400); assert.equal(C.streak(s, null, T), 0); assert.equal(C.streak(s, 'g1', T), 0);
+  C.put(s, 'log', T + '|g1', { v: 1 }, 500); assert.equal(C.streak(s, 'g1', T), 1);
+});
+test('ปฏิทินรวมสิ่งที่ทำในแต่ละวัน และข้อมูลนับถอยหลังที่เสียถูกตัด', () => {
+  const s = setup(); done(s, T); C.put(s, 'todos', 't1', { text: 'ก', q: 1, date: '', time: '', doneOn: T }, 1); C.put(s, 'todos', 't2', { text: 'ข', q: 1, date: T, time: '', doneOn: '' }, 1); C.put(s, 'log', T + '|gX', { v: 1 }, 1);
+  const m = C.doneMap(s); assert.deepEqual([...m.keys()], [T]); assert.equal(m.get(T).todos.length, 1); assert.deepEqual(m.get(T).goals.map(g => g.id), ['g1']);
+  C.put(s, 'counts', 'd1', { name: 'จบ', date: '2027-05-01' }, 1); C.put(s, 'counts', 'd2', { name: 'x', date: 'y' }, 1); assert.deepEqual(Object.keys(C.clean(s).counts), ['d1']);
+});
+
 // ---------- สคริปต์ Google (จำลองบริการของ Google) ----------
 function gas() {
   const props = {}, files = {}, mails = [], logs = [];
